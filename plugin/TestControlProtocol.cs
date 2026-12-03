@@ -295,6 +295,9 @@ internal sealed class ControlRequest
                 break;
             case "board-trace-start": extras = "frames"; Integer("frames", 1, TestControlProtocol.BoardTraceMaxFrames); break;
             case "board-trace-read": extras = ""; break;
+#if !SOLOSTONE_RELEASE
+            case "board-props": extras = ""; break;
+#endif
             case "entity-drag":
                 extras = "matchId optionsId entityId target position click"; Text("matchId"); Integer("optionsId", 0); Integer("entityId", 1);
                 // click: press and release on the source itself (an untargeted board location); exclusive with a destination.
@@ -909,8 +912,15 @@ internal static class UiRules
         return Denials[key] = DenyUncached(type, path, id, label, localGoldControl);
     }
 
+    // Controls a word above would deny but that only navigate inside the game: the run mode screen's Back (its id says
+    // "Exit"), the one way out of a finished run without a restart.
+    private static readonly HashSet<string> NavigationPaths = new HashSet<string>(StringComparer.Ordinal) {
+        "AdventureScene/AdventureDungeonCrawlSubScene(Clone)/AdventureDungeonCrawl(Clone)/ExitButton"
+    };
+
     private static string DenyUncached(string type, string path, string id, string label, bool localGoldControl)
     {
+        if (path != null && NavigationPaths.Contains(path) && (id == null || id == PathId(path)) && label == "GLOBAL_BACK") return null;
         foreach (string source in new[] { id, type, path, label })
         {
             List<string> words = Words(source);

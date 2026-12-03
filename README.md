@@ -6,7 +6,7 @@
 # SoloStone
 
 > [!WARNING]
-> **Alpha 0.4.0。** SoloStone 还在早期试玩阶段，可能出现 bug 和卡进度的问题。欢迎反馈：
+> **Alpha 0.5.0。** SoloStone 还在早期试玩阶段，可能出现 bug 和卡进度的问题。欢迎反馈：
 > 遇到任何问题请到 [Discord](https://discord.gg/e45QgKHmC2) 告诉我们，或提一个
 > [issue](https://github.com/wooluo/SoloStone-Mac/issues)。
 
@@ -17,7 +17,7 @@
 
 SoloStone 是一个非官方的《炉石传说》单机离线 mod。它需要你自己合法获取的炉石客户端。本项目与暴雪娱乐无关，未获得其认可或赞助。Hearthstone 是 Blizzard Entertainment, Inc. 的商标或注册商标。
 
-**在你自己的电脑上离线玩炉石，对战电脑对手。** 游戏本体的界面、天梯和休闲对局、组卡、开包与进度，全部保存在你的机器上。
+**在你自己的电脑上离线玩炉石，对战电脑对手。** 游戏本体的界面、天梯和休闲对局、组卡、开包与进度，以及地下城冒险模式，全部保存在你的机器上。
 
 [只想开玩？](#只想开玩) · [工作原理](#工作原理) · [参与贡献](#参与贡献) · [从源码构建](docs/BUILDING.md) · [运行测试](docs/TESTING.md)（[测试体系说明](docs/TESTING-GUIDE.md)）
 
@@ -25,10 +25,35 @@ SoloStone 是一个非官方的《炉石传说》单机离线 mod。它需要你
 
 ## 只想开玩？
 
+### macOS
+
+需要 Apple Silicon 芯片的 Mac、macOS 15 或更新、通过 Battle.net 安装的炉石，以及 .NET SDK。
+
+**一键安装（推荐）：**
+```bash
+bash installer/mac/setup-and-play.sh
+```
+
+或手动按步执行：
+
+1. **完全退出 Battle.net**（菜单栏图标 → 退出）。
+2. **提取游戏引用并编译插件**：
+   ```bash
+   python3 tests/run.py --client "/Applications/Hearthstone" --suite run-tool
+   dotnet build plugin/OfflineProbe.csproj -c Debug -p:EngineSource=true -p:Installer=true -p:NuGetAudit=false
+   ```
+3. **安装**：`python3 installer/mac/solostone.py setup`
+4. **创建双击启动图标**（可选）：`python3 installer/mac/solostone.py app`
+5. **开玩**：双击应用程序里的 SoloStone 图标，或运行 `python3 installer/mac/solostone.py launch`。
+
+macOS 支持是社区移植版——详见 [MACOS.md](docs/MACOS.md)（安装、排错、开发说明）。
+
+### Windows
+
 你需要 Windows 10 或 11（64 位）、通过 Battle.net 安装的炉石、约 12.5 GB 空闲空间。
 
 1. **退出 Battle.net**：右键托盘图标，选**退出**。每次玩之前都要做。
-2. 从[最新 release](https://github.com/wooluo/SoloStone-Mac/releases/latest) 下载 **`SoloStone-Setup-0.4.0.exe`**。
+2. 从上游[最新 release](https://github.com/KeyStarr/SoloStone/releases/latest) 下载 **`SoloStone-Setup-0.5.0.exe`**。
 3. 运行。Windows 会弹蓝色**"Windows 已保护你的电脑"**页面，因为安装器没有付费的代码签名证书。
    点**更多信息**，再点**仍要运行**。
 4. 跟着五步设置走。Windows 请求权限时（添加防火墙规则）点**是**。
@@ -40,6 +65,7 @@ SoloStone 是一个非官方的《炉石传说》单机离线 mod。它需要你
 
 - **一个套在你游戏副本上的 mod。** SoloStone 复制你已有的炉石，往副本里加入自己的文件，并阻止副本联网。你原本的炉石目录只读不写。
 - **一个本地单机游戏。** 电脑对手有各自的卡组、水平和性格。你在本地天梯爬分、组卡、开包，靠打对局赚奖励。
+- **地下城冒险（Dungeon Run）。** 《狗头人与地下世界》Roguelike 模式，位于**其他模式**中：选择职业、连战八位首领，在战间挑选战利品与宝藏，败北一次即结束本次冒险。首领、战利品与宝藏规则遵循 [Hearthstone Wiki](https://hearthstone.wiki.gg/wiki/Dungeon_Run)；「了不起的杰弗里斯」会出现在法师、牧师与术士的“独特（Unique）”战利品包中。通关可为该职业加冕，九职业全通关可获蜡烛之王卡背。结算奖励取决于击败的首领数（击败至少 1 个即可获得金币和奥术之尘，4 胜起奖励卡包），每场首领战可获英雄与已装备宠物经验（不计入天梯进度）。
 - **一套固定的卡池。** 首个版本采用《黑色帝国统治》上线前夕的标准模式（文件里叫"紫罗兰监狱环境"）。不跟随后续平衡补丁。
 
 ## 这不是什么
