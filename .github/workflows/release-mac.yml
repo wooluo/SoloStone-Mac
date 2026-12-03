@@ -79,6 +79,7 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Create or update the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -89,5 +90,6 @@ jobs:
           else
             gh release create "$TAG" "$ASSET" \
               --title "SoloStone $VERSION" \
-              --notes "See [MACOS.md](https://github.com/${{ github.repository }}/blob/main/docs/MACOS.md) for the macOS setup guide."
+              --notes "See [README.md](https://github.com/${{ github.repository }}/blob/main/README.md) for macOS and Windows setup guides." \
+              || gh release upload "$TAG" "$ASSET" --clobber
           fi

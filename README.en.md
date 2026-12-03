@@ -51,6 +51,9 @@ macOS support is a community port — see [MACOS.md](docs/MACOS.md) for details,
 
 You need Windows 10 or 11 (64-bit), Hearthstone installed through Battle.net, and about 12.5 GB free.
 
+- **This fork (with Simplified Chinese, one-command build)**: install the [.NET 10 SDK](https://dotnet.microsoft.com) matching `global.json`, download **`SoloStone-x.y.z-win.zip`** from [this repository's latest release](https://github.com/wooluo/SoloStone-Mac/releases/latest), extract it and double-click **`setup-and-play.bat`**.
+- **Upstream English release (prebuilt installer)**:
+
 1. **Quit Battle.net**: right-click its icon in the tray, choose **Quit**. Do this every time before you play.
 2. Download **`SoloStone-Setup-0.5.0.exe`** from the [upstream latest release](https://github.com/KeyStarr/SoloStone/releases/latest).
 3. Run it. Windows shows a blue **"Windows protected your PC"** page, because the installer has no paid code-signing

@@ -52,6 +52,9 @@ macOS 支持是社区移植版——详见 [MACOS.md](docs/MACOS.md)（安装、
 
 你需要 Windows 10 或 11（64 位）、通过 Battle.net 安装的炉石、约 12.5 GB 空闲空间。
 
+- **本仓库简体中文版（一键编译打包）**：需安装 [.NET 10 SDK](https://dotnet.microsoft.com)（版本见 `global.json`），从[本仓库最新 release](https://github.com/wooluo/SoloStone-Mac/releases/latest) 下载 **`SoloStone-x.y.z-win.zip`**，解压后双击 **`setup-and-play.bat`**（自动识别炉石目录、编译中文插件并生成安装程序）。
+- **上游英文原版（免编译安装器）**：
+
 1. **退出 Battle.net**：右键托盘图标，选**退出**。每次玩之前都要做。
 2. 从上游[最新 release](https://github.com/KeyStarr/SoloStone/releases/latest) 下载 **`SoloStone-Setup-0.5.0.exe`**。
 3. 运行。Windows 会弹蓝色**"Windows 已保护你的电脑"**页面，因为安装器没有付费的代码签名证书。

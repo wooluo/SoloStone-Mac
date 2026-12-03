@@ -1,0 +1,142 @@
+# Builds a Windows release archive on tag push: packs the prebuilt Windows launcher (SoloStone.exe),
+# the hash-verified Windows loader files (Doorstop + BepInEx + unstripped_corlib), the repository source,
+# and a one-command setup script (setup-and-play.bat / setup-and-play.ps1).
+# The plugin itself must be built from the player's own Hearthstone client (the game's DLLs are not in the repo).
+name: release-win
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9  # v4.3.1
+        with:
+          global-json-file: global.json
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: '3.12'
+
+      - name: Run the release scan
+        shell: pwsh
+        run: python tools/release_scan.py --source . --skip-git --allow-no-private-config --strict --trust-public-rules --public-rules tools/release_scan.public.json
+
+      - name: Build the Windows launcher (Release, no debug symbols or test hooks)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'solostone-win-release\staged'
+          $launcherWork = Join-Path $env:RUNNER_TEMP 'solostone-launcher-build'
+          $launcherOut = Join-Path $stage 'launcher'
+          New-Item -ItemType Directory -Path $launcherOut -Force | Out-Null
+          dotnet build installer/SoloStone.Launcher/SoloStone.Launcher.csproj `
+            -c Release `
+            -p:NuGetAudit=false `
+            -p:Deterministic=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            "-p:SoloStoneRepo=${{ github.repository }}" `
+            --output $launcherWork
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem -LiteralPath $launcherWork -File | Where-Object { $_.Extension -ne '.pdb' } | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $launcherOut $_.Name)
+          }
+
+      - name: Fetch and verify the Windows loader files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $loaderOut = Join-Path $env:RUNNER_TEMP 'solostone-win-release\staged\loader'
+          $loaderCache = Join-Path $env:RUNNER_TEMP 'win-loader-cache'
+          python installer/loader_inputs.py fetch --out $loaderOut --cache $loaderCache --list installer/loader-inputs.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Assemble the Windows release archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          $version = if ($tag -and $tag.StartsWith('v')) { $tag.Substring(1) } elseif ($tag) { $tag } else { 'dev' }
+          $out = Join-Path $env:RUNNER_TEMP 'solostone-win-release'
+          $staged = Join-Path $out 'staged'
+          $source = Join-Path $out 'source'
+          $legal = Join-Path $staged 'legal'
+          $pluginDir = Join-Path $staged 'plugin'
+          New-Item -ItemType Directory -Path $source, $legal, $pluginDir -Force | Out-Null
+
+          # Copy the repository source (no .git history, no pycache)
+          $tarPath = Join-Path $env:RUNNER_TEMP 'solostone-source.tar'
+          git archive --format=tar --output=$tarPath HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar -xf $tarPath -C $source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem -LiteralPath $source -Directory -Recurse -Filter '__pycache__' | Remove-Item -Recurse -Force
+
+          # Write release.json and legal files expected by installer/build.ps1 -Staged
+          $revision = (git rev-parse HEAD).Trim()
+          $profileSource = Get-Content -LiteralPath 'plugin\LocalProfile.cs' -Raw
+          $match = [regex]::Match($profileSource, 'private const int CurrentVersion = (\d+);')
+          if (-not $match.Success) { throw 'Cannot read CurrentVersion from plugin/LocalProfile.cs' }
+          $saveSchema = [int]$match.Groups[1].Value
+          @{ schema = 1; version = $version; saveSchema = $saveSchema; sourceRevision = $revision } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $staged 'release.json') -Encoding ascii
+          Copy-Item -LiteralPath 'installer\NOTICE.txt' -Destination (Join-Path $staged 'NOTICE.txt')
+          foreach ($name in 'NOTICE', 'LICENSE', 'LICENSE-ADDITIONAL-PERMISSION.md') {
+            Copy-Item -LiteralPath $name -Destination (Join-Path $legal $name)
+          }
+          Copy-Item -LiteralPath 'LICENSES' -Destination (Join-Path $legal 'LICENSES') -Recurse
+          $sourceLine = "https://github.com/${{ github.repository }}"
+          (Get-Content -LiteralPath 'installer\SOURCE.template.txt' -Raw).Replace('@VERSION@', $version).Replace('@SOURCE_LINE@', $sourceLine).Replace('@REVISION@', $revision) |
+            Set-Content -LiteralPath (Join-Path $legal 'SOURCE.txt') -Encoding ascii
+
+          # Place convenient one-command launchers at the archive root
+          Copy-Item -LiteralPath 'installer\win\setup-and-play.ps1' -Destination (Join-Path $out 'setup-and-play.ps1')
+          Copy-Item -LiteralPath 'installer\win\setup-and-play.bat' -Destination (Join-Path $out 'setup-and-play.bat')
+
+          $archive = Join-Path $env:RUNNER_TEMP "SoloStone-$version-win.zip"
+          if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
+          python -c "import os, sys, zipfile; root, dst = sys.argv[1], sys.argv[2]; base = os.path.dirname(root); zf = zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED, compresslevel=9); [zf.write(os.path.join(dp, fn), os.path.relpath(os.path.join(dp, fn), base).replace(os.sep, '/')) for dp, _, fns in os.walk(root) for fn in sorted(fns)]; zf.close()" $out $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "ASSET=$archive" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Create or update the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          $asset = $env:ASSET
+          $version = $env:VERSION
+          gh release view $tag --json id *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $asset --clobber
+          } else {
+            gh release create $tag $asset `
+              --title "SoloStone $version" `
+              --notes "See [README.md](https://github.com/${{ github.repository }}/blob/main/README.md) for macOS and Windows setup guides."
+            if ($LASTEXITCODE -ne 0) {
+              gh release upload $tag $asset --clobber
+            }
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
