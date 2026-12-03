@@ -15,10 +15,17 @@ internal static class NativeModesMenu
     internal sealed class Entry
     {
         internal readonly string ButtonState, Name, Description;
+        internal readonly Func<string> DisplayName, DisplayDescription;
         internal readonly Func<bool> Available;
         internal readonly Action Open;
-        internal Entry(string buttonState, string name, string description, Func<bool> available, Action open)
-        { ButtonState = buttonState; Name = name; Description = description; Available = available; Open = open; }
+        internal Entry(string buttonState, string name, string description, Func<bool> available, Action open,
+            Func<string> displayName = null, Func<string> displayDescription = null)
+        {
+            ButtonState = buttonState; Name = name; Description = description;
+            DisplayName = displayName ?? (() => LocalText.Get(name));
+            DisplayDescription = displayDescription ?? (() => LocalText.Get(description));
+            Available = available; Open = open;
+        }
     }
 
     private static ManualLogSource log;
@@ -93,7 +100,7 @@ internal static class NativeModesMenu
                 if (record == null) { log?.LogWarning("MODES no client row for button state " + entry.ButtonState + ": " + entry.Name + " not shown"); continue; }
                 records.Add(record);
                 buttons.Add(new GameModeButtonDataModel {
-                    GameModeRecordId = record.ID, Name = entry.Name, Description = entry.Description, ButtonState = entry.ButtonState,
+                    GameModeRecordId = record.ID, Name = entry.DisplayName(), Description = entry.DisplayDescription(), ButtonState = entry.ButtonState,
                     IsNew = false, IsEarlyAccess = false, IsBeta = false, IsDownloadRequired = false, IsDownloading = false, ModuleTag = "",
                 });
             }

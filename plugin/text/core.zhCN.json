@@ -258,5 +258,19 @@
   "{0} reward: 1/3 of a victory roll (then pace scaled).": "{0} 奖励：胜利结算的三分之一（再按速度缩放）。",
   " gold": " 金币",
   " gold + ": " 金币 + ",
-  " gold · ": " 金币 · "
+  " gold · ": " 金币 · ",
+  "Dungeon Run": "地下城冒险",
+  "Pick a class and defeat eight bosses in a row. Grow your deck with loot and treasures after every win.": "选择一个职业，连续击败八位首领。每次胜利后都能用战利品和宝藏壮大你的套牌。",
+  "The fight result could not be saved. Select Continue again to retry.": "无法保存本次对局结果。请再次点击“继续”重试。",
+  "The fight result could not be saved, so this fight does not count. Select Continue to go back.": "无法保存本次对局结果，本场战斗不计入进度。请点击“继续”返回。",
+  "The fight could not start. Select Play to try again.": "无法开始本次战斗。请点击“开始”重试。",
+  "The run's rewards were already added to your profile: {0}.": "本次冒险的奖励已发放至你的存档：{0}。",
+  "{0} Gold": "{0} 金币",
+  "{0} Arcane Dust": "{0} 奥术之尘",
+  "{0} card pack": "{0} 包卡牌包",
+  "{0} card packs": "{0} 包卡牌包",
+  "card back {0}": "卡背 {0}",
+  "card backs {0}": "卡背 {0}",
+  "nothing": "无",
+  ", ": "、"
 }

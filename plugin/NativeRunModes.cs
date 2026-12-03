@@ -51,7 +51,9 @@ internal static class NativeRunModes
         log = logger;
         // The entry borrows the retail Solo Adventures row's look: Dungeon Run was a solo adventure.
         NativeModesMenu.Add(new NativeModesMenu.Entry("ADVENTURE", "Dungeon Run",
-            "Pick a class and defeat eight bosses in a row. Grow your deck with loot and treasures after every win.", () => Enabled, Open));
+            "Pick a class and defeat eight bosses in a row. Grow your deck with loot and treasures after every win.", () => Enabled, Open,
+            () => LocalText.Get("Dungeon Run"),
+            () => LocalText.Get("Pick a class and defeat eight bosses in a row. Grow your deck with loot and treasures after every win.")));
         harmony.Patch(AccessTools.Method(typeof(GameMgr), "FindGameWithHero"), prefix: new HarmonyMethod(typeof(NativeRunModes), nameof(FindGameWithHero)));
         harmony.Patch(AccessTools.Method(typeof(AbsDeckPickerTrayDisplay), "OnPlayGameButtonReleased"),
             prefix: new HarmonyMethod(typeof(NativeRunModes), nameof(PickerPlayReleased)));
@@ -243,11 +245,11 @@ internal static class NativeRunModes
         if (phase == FightPhase.Staged && fightMatch.Game?.State != SabberStoneCore.Enums.State.COMPLETE) return false;
         if (!TrySettleFight())
         {
-            if (++saveRefusals < SaveAttempts) Notice("The fight result could not be saved. Select Continue again to retry.");
+            if (++saveRefusals < SaveAttempts) Notice(LocalText.Get("The fight result could not be saved. Select Continue again to retry."));
             else
             {
                 GiveUpFight();
-                Notice("The fight result could not be saved, so this fight does not count. Select Continue to go back.");
+                Notice(LocalText.Get("The fight result could not be saved, so this fight does not count. Select Continue to go back."));
             }
             return false;
         }
@@ -316,13 +318,13 @@ internal static class NativeRunModes
         if (pickerStarting != null) SetPickerEnabled(pickerStarting, true);
         var display = AdventureDungeonCrawlDisplay.Get();
         if (display != null) display.EnablePlayButton();
-        Notice("The fight could not start. Select Play to try again.");
+        Notice(LocalText.Get("The fight could not start. Select Play to try again."));
     }
 
     private static void Notice(string text, Action dismissed = null)
     {
         var info = new AlertPopup.PopupInfo {
-            m_id = "solostone.run.notice", m_headerText = "Dungeon Run", m_text = text, m_responseDisplay = AlertPopup.ResponseDisplay.OK };
+            m_id = "solostone.run.notice", m_headerText = LocalText.Get("Dungeon Run"), m_text = text, m_responseDisplay = AlertPopup.ResponseDisplay.OK };
         if (dismissed != null) info.m_responseCallback = (response, data) => dismissed();
         DialogManager.Get()?.ShowPopup(info);
     }
@@ -710,7 +712,8 @@ internal static class NativeRunModes
             return;
         }
         string summary = Summary(gold, dust, receipts.Sum(receipt => receipt.PackTypes.Count), backs);
-        presentingRewards = new RunRewardPresentation(waiting, items, receiptIds, backs, summary);
+        string localizedSummary = SummaryText(gold, dust, receipts.Sum(receipt => receipt.PackTypes.Count), backs);
+        presentingRewards = new RunRewardPresentation(waiting, items, receiptIds, backs, summary, localizedSummary);
         presentingRewards.LoadNext();
     }
 
@@ -724,19 +727,21 @@ internal static class NativeRunModes
         private readonly List<string> receiptIds;
         private readonly List<int> backs;
         private readonly string summary;
+        private readonly string localizedSummary;
         private readonly PegasusScene scene = SceneMgr.Get().GetScene();
         private Reward reward;
         private int next;
         private float loadStarted;
 
         internal RunRewardPresentation((RunDefinition Definition, bool AfterRetire) request, List<RewardData> items,
-            List<string> receiptIds, List<int> backs, string summary)
+            List<string> receiptIds, List<int> backs, string summary, string localizedSummary)
         {
             this.request = request;
             this.items = items;
             this.receiptIds = receiptIds;
             this.backs = backs;
             this.summary = summary;
+            this.localizedSummary = localizedSummary;
         }
 
         private bool InScene => NativeUIProbe.SceneSettled && SceneMgr.Get().GetScene() == scene;
@@ -828,7 +833,7 @@ internal static class NativeRunModes
             presentingRewards = null;
             ReleaseReward();
             log?.LogWarning("RUNMODE run rewards not presented: " + reason + "; falling back to a notice");
-            FallbackNotice(request.Definition, receiptIds, backs, summary);
+            FallbackNotice(request.Definition, receiptIds, backs, localizedSummary);
         }
     }
 
@@ -852,10 +857,10 @@ internal static class NativeRunModes
     // still owed, exactly like a popup still on screen. If even the notice cannot show, the receipts stay unshown and are
     // re-presented the next time the scene settles.
     private static void FallbackNotice(RunDefinition definition, List<string> receiptIds, List<int> backs, string summary) =>
-        Notice("The run's rewards were already added to your profile: " + summary + ".",
+        Notice(LocalText.Format("The run's rewards were already added to your profile: {0}.", summary),
             () => RunPresented(definition, receiptIds, backs));
 
-    // What the fallback notice says the batch credited.
+    // What the trace log records the batch credited (always English).
     private static string Summary(int gold, int dust, int packs, List<int> backs)
     {
         var parts = new List<string>();
@@ -864,6 +869,17 @@ internal static class NativeRunModes
         if (packs > 0) parts.Add(packs + (packs == 1 ? " card pack" : " card packs"));
         if (backs.Count > 0) parts.Add(backs.Count == 1 ? "card back " + backs[0] : "card backs " + string.Join(",", backs));
         return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
+    }
+
+    // What the fallback notice says the batch credited, in the running language.
+    private static string SummaryText(int gold, int dust, int packs, List<int> backs)
+    {
+        var parts = new List<string>();
+        if (gold > 0) parts.Add(LocalText.Format("{0} Gold", gold));
+        if (dust > 0) parts.Add(LocalText.Format("{0} Arcane Dust", dust));
+        if (packs > 0) parts.Add(packs == 1 ? LocalText.Format("{0} card pack", packs) : LocalText.Format("{0} card packs", packs));
+        if (backs.Count > 0) parts.Add(backs.Count == 1 ? LocalText.Format("card back {0}", backs[0]) : LocalText.Format("card backs {0}", string.Join(",", backs)));
+        return parts.Count == 0 ? LocalText.Get("nothing") : string.Join(LocalText.Get(", "), parts);
     }
 
     // A pack type's native booster id with the same safety as the match reward boxes (LocalRewardSafety): a booster whose

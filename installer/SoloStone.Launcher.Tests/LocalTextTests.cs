@@ -97,6 +97,21 @@ static partial class Program
         }
         Check(achievements.Count == 128, "the achievement definitions are read: 64 names and 64 conditions, not " + achievements.Count);
         used.UnionWith(achievements);
+        foreach (string cls in new[] { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior" }) {
+            used.Add("Dungeon Run: " + cls);
+            used.Add("Clear Dungeon Run as " + cls + ".");
+        }
+        foreach (string boss in new[] { "Azari, the Devourer", "King Togwaggle", "The Darkness", "Vustrasz the Ancient", "Xol the Unscathed" }) {
+            used.Add("Dungeon Run: " + boss);
+            used.Add("Defeat " + boss + " as the final boss of Dungeon Run.");
+        }
+        used.UnionWith(new[] {
+            "Dungeon Run: All Classes", "Clear Dungeon Run with all nine classes.",
+            "Dungeon Run: All Final Bosses", "Defeat all five Dungeon Run final bosses across your clears.",
+            "Dungeon Run: Second Chance", "Clear Dungeon Run after tying a boss fight in that run.",
+            "Dungeon Run: Back for More", "Clear Dungeon Run three times with the same class.",
+            "Completed Dungeon Runs count. Debug scenarios do not count."
+        });
         Check(used.Count - shown > 600, "the data the plugin shows is read: the catalog, the recipes and the achievements");
 	        string[] missing = used.Where(english => !string.IsNullOrEmpty(english) && !table.ContainsKey(english)).OrderBy(english => english, StringComparer.Ordinal).ToArray();
         string[] orphan = table.Keys.Where(english => !used.Contains(english)).OrderBy(english => english, StringComparer.Ordinal).ToArray();
