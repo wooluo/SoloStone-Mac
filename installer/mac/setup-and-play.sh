@@ -14,11 +14,14 @@ if ! command -v python3 &>/dev/null; then
     echo "ERROR: python3 is required. Install it from https://python.org"
     exit 1
 fi
-if ! command -v dotnet &>/dev/null && ! ~/.dotnet/dotnet --version &>/dev/null; then
-    echo "ERROR: .NET SDK is required. Install it from https://dotnet.microsoft.com"
+if command -v dotnet &>/dev/null && dotnet --version &>/dev/null; then
+    DOTNET="$(command -v dotnet)"
+elif [ -x "$HOME/.dotnet/dotnet" ] && "$HOME/.dotnet/dotnet" --version &>/dev/null; then
+    DOTNET="$HOME/.dotnet/dotnet"
+else
+    echo "ERROR: .NET SDK matching global.json is required. Install it from https://dotnet.microsoft.com"
     exit 1
 fi
-DOTNET="$(command -v dotnet || echo ~/.dotnet/dotnet)"
 
 HS="/Applications/Hearthstone"
 if [ ! -d "$HS" ]; then
@@ -38,7 +41,7 @@ python3 tests/run.py --client "$HS" --suite run-tool || {
 # ---- 2. build plugin
 echo ""
 echo "[2/4] Building SoloStone plugin..."
-$DOTNET build plugin/OfflineProbe.csproj -c Debug -p:EngineSource=true -p:Installer=true -p:NuGetAudit=false || {
+"$DOTNET" build plugin/OfflineProbe.csproj -c Debug -p:EngineSource=true -p:Installer=true -p:NuGetAudit=false || {
     echo "ERROR: plugin build failed."
     exit 1
 }

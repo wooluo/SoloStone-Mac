@@ -35,10 +35,10 @@ static partial class Program
         Check(MacNetworkBlock.Problem(operation => operation == "network-inbound" ? 0 : 1).Contains("network-inbound"), "the rule names the operation the sandbox allows");
         Check(MacNetworkBlock.Problem(_ => -1).Contains("answer -1"), "an error answer is no block");
         Check(MacNetworkBlock.Problem(_ => { throw new DllNotFoundException("libsandbox"); }).Contains("could not be asked"), "an answer that cannot be read is no block");
-        string outside = MacNetworkBlock.Problem();
-        Check(outside != null && outside.Contains("does not deny"), "outside the launcher's sandbox the network is not blocked: " + outside);
         // The launcher's own sandbox, on this test program: the same check then passes.
         if (File.Exists("/usr/bin/sandbox-exec")) {
+            string outside = MacNetworkBlock.Problem();
+            Check(outside != null && outside.Contains("does not deny"), "outside the launcher's sandbox the network is not blocked: " + outside);
             string profile = Path.Combine(temp, "no-network.sb");
             File.WriteAllText(profile, "(version 1)\n(allow default)\n(deny network*)\n");
             var start = new ProcessStartInfo("/usr/bin/sandbox-exec") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
@@ -48,7 +48,11 @@ static partial class Program
             using (var child = Process.Start(start)) { answer = child.StandardOutput.ReadToEnd(); child.StandardError.ReadToEnd(); child.WaitForExit(); }
             string line = answer.Split('\n').FirstOrDefault(text => text.StartsWith("blocked=", StringComparison.Ordinal))?.Trim();
             Check(line == "blocked=True", "inside the launcher's sandbox the network is blocked (" + line + ")");
-        } else Skip("sandbox-exec is not on this system");
+        } else {
+            string outside = MacNetworkBlock.Problem();
+            Check(outside != null && outside.Contains("could not be asked"), "without libsandbox the network is not blocked: " + outside);
+            Skip("sandbox-exec is not on this system");
+        }
 
 #if SOLOSTONE_INSTALLER
         // The copy's own record says which file is the game.

@@ -763,6 +763,7 @@ def make_app(dest, banner, python):
     script = LAUNCH_APPLET % {'repository': applescript_string(str(REPOSITORY)),
                               'python': applescript_string(python),
                               'launcher': applescript_string(str(Path(__file__).resolve()))}
+    dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work:
         source = Path(work) / 'launcher.applescript'
         source.write_text(script, encoding='utf-8')

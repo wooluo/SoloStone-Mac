@@ -49,13 +49,16 @@ jobs:
         run: python3 installer/loader_inputs.py fetch --out /tmp/mac-loader --cache /tmp/mac-loader-cache --list installer/loader-inputs-mac.json
 
       - name: Build the double-click launcher app icon
-        run: python3 installer/mac/solostone.py app --dest /tmp/solostone-release/SoloStone.app --banner docs/images/banner.jpg
+        run: |
+          mkdir -p /tmp/solostone-release
+          python3 installer/mac/solostone.py app --dest /tmp/solostone-release/SoloStone.app --banner docs/images/banner.jpg
 
       - name: Assemble the release archive
         run: |
           set -eu
           VERSION="${GITHUB_REF_NAME#v}"
           OUT="/tmp/solostone-release"
+          ARCHIVE="/tmp/SoloStone-$VERSION-mac.zip"
           mkdir -p "$OUT/source"
           # Copy the repository (no git history, no pycache)
           git archive --format=tar HEAD | tar xf - -C "$OUT/source/"
@@ -70,8 +73,9 @@ jobs:
           fi
           # Stage.py would need the player's own Hearthstone: left as a local step in MACOS.md
           cd /tmp
-          zip -r9 "$OUT/SoloStone-$VERSION-mac.zip" solostone-release/ -x 'solostone-release/source/.git*'
-          echo "ASSET=$OUT/SoloStone-$VERSION-mac.zip" >> "$GITHUB_ENV"
+          rm -f "$ARCHIVE"
+          zip -r9 "$ARCHIVE" solostone-release/ -x 'solostone-release/source/.git*'
+          echo "ASSET=$ARCHIVE" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Create or update the GitHub Release
