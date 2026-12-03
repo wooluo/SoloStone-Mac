@@ -110,7 +110,7 @@ static partial class Program
         Check(InstallerRuntime.ExitFirewallRefused==Health.ExitFirewallRefused && InstallerRuntime.ExitRefused==Health.ExitRefused,"plugin and launcher agree on the codes");
         string root=Path.Combine(temp,"refusal-root");
         var installed=Installer.Setup(SetupOf(source,root,bundle,tested,saves));
-        string exe=Path.Combine(installed.Client,"Hearthstone.exe"), data=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), run=Guid.NewGuid().ToString("D"), reports=Path.Combine(root,"reports");
+        string exe=Path.Combine(installed.Client,"Hearthstone.exe"), data=HostPlatform.LocalApplicationData(), run=Guid.NewGuid().ToString("D"), reports=Path.Combine(root,"reports");
         string[] args={"-hs-installer-root",root,"-hs-native-ui-run",run};
         Directory.CreateDirectory(reports); LaunchGrant.Write(reports,run,"allow",installed.ClientVersion);
         Func<Action<InstallRecord>,int> code=firewall=>{ try { InstallerRuntime.Resolve(exe,data,args,false,false,()=>new string[0],firewall,()=>"37.0"); return 0; } catch(InstallerRefusal e) { return e.ExitCode; } };
